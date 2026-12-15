@@ -44,7 +44,7 @@ SYNC = (
     " 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1"
     " .427-.177l1.38 1.38A7.002 7.002 0 0 1 14.95 7.16a.75.75 0 0 1-1.49.178A5.5 5.5 0 0 0 8 2.5Z"
 )
-NOTICE = (pathlib.Path(__file__).parent / "OCTICONS-LICENSE.txt").read_text().strip()
+NOTICE = (pathlib.Path(__file__).parent / "licenses/octicons.txt").read_text().strip()
 
 
 def measure(font: TTFont, label: str, size: float) -> tuple[float, float]:
