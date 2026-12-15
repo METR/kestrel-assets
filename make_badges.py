@@ -50,7 +50,7 @@ NOTICE = (pathlib.Path(__file__).parent / "licenses/octicons.txt").read_text().s
 
 
 def measure(font: TTFont, label: str, size: float) -> tuple[float, float]:
-    """`label`'s advance width at `size` px, and the height of its ink above the baseline."""
+    """The width `label` takes up at `size` px, and how far its tallest letter rises above the baseline."""
     glyphs, scale = font.getGlyphSet(), size / font["head"].unitsPerEm
     names = [font.getBestCmap()[ord(c)] for c in label]
     pen = BoundsPen(glyphs)
@@ -84,7 +84,7 @@ def svg(width: int, height: int, label: str, body: str) -> str:
 
 
 def badge(font: TTFont, label: str, fill: str, color: str) -> str:
-    """`label` in `color` on a `fill` badge 20 px tall, with 4 px corners and 8 px each side of its 11 px text."""
+    """`label` in 11 px `color` text on a `fill` badge 20 px tall, with 4 px corners and at least 8 px each side."""
     advance, ascent = measure(font, label, 11)
     width = math.ceil(16 + advance)
     # Centered on the letters' ink above the baseline, not the font's line box; descenders hang below.
@@ -104,7 +104,7 @@ def button(font: TTFont, fill: str, color: str, outlined: bool) -> str:
     width = math.ceil(pad * 2 + icon + gap + advance)
 
     def line(px: float) -> str:
-        # White on black looks heavier than black on white, so the dark image's letters and arrows get a hairline.
+        # White on black looks heavier than black on white, so the dark image's letters and arrows get an outline.
         return f' stroke="{color}" stroke-width="{px:g}"' if outlined else ""
 
     text = outline(font, label, 12, pad + icon + gap, (height + ascent) / 2)
@@ -116,12 +116,14 @@ def button(font: TTFont, fill: str, color: str, outlined: bool) -> str:
         f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="6" fill="{fill}" stroke="{fill}"/>'
         f'<path d="{SYNC}" fill="{color}"{line(0.45 * 16 / icon)}'
         f' transform="translate({pad} {(height - icon) / 2:g}) scale({icon / 16:g})"/>'
-        f'<path d="{text}" fill="{color}"{line(0.45) if outlined else hairline(color)}/>',
+        f'<path d="{text}" fill="{color}"{line(0.45) or hairline(color)}/>',
     )
 
 
 if __name__ == "__main__":
-    regular, bold = TTFont(sys.argv[1]), TTFont(sys.argv[2])
+    # Picked by style name, so the fonts can come in any order, as a shell glob gives them (Bold first).
+    fonts = {font["name"].getDebugName(2): font for font in map(TTFont, sys.argv[1:])}
+    regular, bold = fonts["Regular"], fonts["Bold"]
     out = pathlib.Path(__file__).parent / "badges"
     for name, (label, fill, color) in BADGES.items():
         (out / f"{name}.svg").write_text(badge(regular, label, fill, color))
