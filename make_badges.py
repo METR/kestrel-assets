@@ -37,6 +37,8 @@ BADGES = {
 }
 # The Retrigger button's fill and text color in each GitHub theme.
 BUTTONS = {"light": ("#25292E", "#FFFFFF"), "dark": ("#F0F6FC", "#25292E")}
+# Paths miss the smoothing macOS gives live text, so letters get a hairline in their own color, this many px wide.
+HAIRLINE = {"#1F2328": 0.13, "#FFFFFF": 0.3}
 # GitHub's Octicons `sync` icon on its 16 px grid; its MIT License asks that every copy carry the license itself.
 SYNC = (
     "M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1"
@@ -68,6 +70,12 @@ def outline(font: TTFont, label: str, size: float, x: float, baseline: float) ->
     return pen.getCommands()
 
 
+def hairline(color: str) -> str:
+    return (
+        f' stroke="{color}" stroke-width="{HAIRLINE[color]:g}" stroke-linejoin="round"'
+    )
+
+
 def svg(width: int, height: int, label: str, body: str) -> str:
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}"'
@@ -81,12 +89,16 @@ def badge(font: TTFont, label: str, fill: str, color: str) -> str:
     width = math.ceil(16 + advance)
     # Centered on the letters' ink above the baseline, not the font's line box; descenders hang below.
     text = outline(font, label, 11, (width - advance) / 2, (20 + ascent) / 2)
-    shapes = f'<rect width="{width}" height="20" rx="4" fill="{fill}"/><path d="{text}" fill="{color}"/>'
+    shapes = (
+        f'<rect width="{width}" height="20" rx="4" fill="{fill}"/>'
+        f'<path d="{text}" fill="{color}"{hairline(color)}/>'
+    )
     return svg(width, 20, label, shapes)
 
 
 def button(font: TTFont, fill: str, color: str, outlined: bool) -> str:
-    """The Retrigger button in `fill`, its arrows and letters in `color`; `outlined` gives them a 0.45 px outline."""
+    """The Retrigger button in `fill`, its arrows and letters in `color`; `outlined` gives both a 0.45 px outline,
+    else its letters take their color's hairline."""
     label, height, pad, icon, gap = "Retrigger", 24, 9, 14, 6
     advance, ascent = measure(font, label, 12)
     width = math.ceil(pad * 2 + icon + gap + advance)
@@ -104,7 +116,7 @@ def button(font: TTFont, fill: str, color: str, outlined: bool) -> str:
         f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="6" fill="{fill}" stroke="{fill}"/>'
         f'<path d="{SYNC}" fill="{color}"{line(0.45 * 16 / icon)}'
         f' transform="translate({pad} {(height - icon) / 2:g}) scale({icon / 16:g})"/>'
-        f'<path d="{text}" fill="{color}"{line(0.45)}/>',
+        f'<path d="{text}" fill="{color}"{line(0.45) if outlined else hairline(color)}/>',
     )
 
 
