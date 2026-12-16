@@ -35,10 +35,18 @@ BADGES = {
     "security": ("security", "#C297FF", "#FFFFFF"),
     "tests": ("tests", "#D0D7DE", "#1F2328"),
 }
+# Risk and priority stand out in bold; the type badges stay regular.
+BOLD = {"P0", "P1", "P2", "P3", "high-risk", "low-risk", "medium-risk"}
 # The Retrigger button's fill and text color in each GitHub theme.
 BUTTONS = {"light": ("#25292E", "#FFFFFF"), "dark": ("#F0F6FC", "#25292E")}
-# Paths miss the smoothing macOS gives live text, so letters get a hairline in their own color, this many px wide.
-HAIRLINE = {"#1F2328": 0.13, "#FFFFFF": 0.3}
+# Paths miss the smoothing macOS gives live text, so letters get a hairline in their own color, this many px wide
+# for each weight, matching live text's ink.
+HAIRLINE = {
+    ("Regular", "#1F2328"): 0.15,
+    ("Regular", "#FFFFFF"): 0.33,
+    ("Bold", "#1F2328"): 0.14,
+    ("Bold", "#FFFFFF"): 0.3,
+}
 # GitHub's Octicons `sync` icon on its 16 px grid; its MIT License asks that every copy carry the license itself.
 SYNC = (
     "M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1"
@@ -70,10 +78,9 @@ def outline(font: TTFont, label: str, size: float, x: float, baseline: float) ->
     return pen.getCommands()
 
 
-def hairline(color: str) -> str:
-    return (
-        f' stroke="{color}" stroke-width="{HAIRLINE[color]:g}" stroke-linejoin="round"'
-    )
+def hairline(font: TTFont, color: str) -> str:
+    width = HAIRLINE[font["name"].getDebugName(2), color]
+    return f' stroke="{color}" stroke-width="{width:g}" stroke-linejoin="round"'
 
 
 def svg(width: int, height: int, label: str, body: str) -> str:
@@ -84,14 +91,14 @@ def svg(width: int, height: int, label: str, body: str) -> str:
 
 
 def badge(font: TTFont, label: str, fill: str, color: str) -> str:
-    """`label` in 11 px `color` text on a `fill` badge 20 px tall, with 4 px corners and at least 8 px each side."""
-    advance, ascent = measure(font, label, 11)
+    """`label` in 12 px `color` text on a `fill` badge 20 px tall, with 4 px corners and at least 8 px each side."""
+    advance, ascent = measure(font, label, 12)
     width = math.ceil(16 + advance)
     # Centered on the letters' ink above the baseline, not the font's line box; descenders hang below.
-    text = outline(font, label, 11, (width - advance) / 2, (20 + ascent) / 2)
+    text = outline(font, label, 12, (width - advance) / 2, (20 + ascent) / 2)
     shapes = (
         f'<rect width="{width}" height="20" rx="4" fill="{fill}"/>'
-        f'<path d="{text}" fill="{color}"{hairline(color)}/>'
+        f'<path d="{text}" fill="{color}"{hairline(font, color)}/>'
     )
     return svg(width, 20, label, shapes)
 
@@ -116,7 +123,7 @@ def button(font: TTFont, fill: str, color: str, outlined: bool) -> str:
         f'<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="6" fill="{fill}" stroke="{fill}"/>'
         f'<path d="{SYNC}" fill="{color}"{line(0.45 * 16 / icon)}'
         f' transform="translate({pad} {(height - icon) / 2:g}) scale({icon / 16:g})"/>'
-        f'<path d="{text}" fill="{color}"{line(0.45) or hairline(color)}/>',
+        f'<path d="{text}" fill="{color}"{line(0.45) or hairline(font, color)}/>',
     )
 
 
@@ -126,7 +133,8 @@ if __name__ == "__main__":
     regular, bold = fonts["Regular"], fonts["Bold"]
     out = pathlib.Path(__file__).parent / "badges"
     for name, (label, fill, color) in BADGES.items():
-        (out / f"{name}.svg").write_text(badge(regular, label, fill, color))
+        font = bold if name in BOLD else regular
+        (out / f"{name}.svg").write_text(badge(font, label, fill, color))
     for theme, (fill, color) in BUTTONS.items():
         drawn = button(bold, fill, color, outlined=theme == "dark")
         (out / f"retrigger-{theme}.svg").write_text(drawn)
