@@ -35,12 +35,11 @@ BADGES = {
     "security": ("security", "#C297FF", "#FFFFFF"),
     "tests": ("tests", "#D0D7DE", "#1F2328"),
 }
-# Risk and priority stand out in bold; the type badges stay regular.
+# Risk and priority stand out in bold.
 BOLD = {"P0", "P1", "P2", "P3", "high-risk", "low-risk", "medium-risk"}
 # The Retrigger button's fill and text color in each GitHub theme.
 BUTTONS = {"light": ("#25292E", "#FFFFFF"), "dark": ("#F0F6FC", "#25292E")}
-# Paths miss the smoothing macOS gives live text, so letters get a hairline in their own color, this many px wide
-# for each weight, matching live text's ink.
+# Paths miss the smoothing macOS gives live text, so letters get a hairline in their own color, this many px wide.
 HAIRLINE = {
     ("Regular", "#1F2328"): 0.15,
     ("Regular", "#FFFFFF"): 0.33,
@@ -91,7 +90,7 @@ def svg(width: int, height: int, label: str, body: str) -> str:
 
 
 def badge(font: TTFont, label: str, fill: str, color: str) -> str:
-    """`label` in 12 px `color` text on a `fill` badge 20 px tall, with 4 px corners and at least 8 px each side."""
+    """`label` in 12 px `font` and `color` on a `fill` badge 20 px tall with 4 px corners, at least 8 px each side."""
     advance, ascent = measure(font, label, 12)
     width = math.ceil(16 + advance)
     # Centered on the letters' ink above the baseline, not the font's line box; descenders hang below.
@@ -105,7 +104,7 @@ def badge(font: TTFont, label: str, fill: str, color: str) -> str:
 
 def button(font: TTFont, fill: str, color: str, outlined: bool) -> str:
     """The Retrigger button in `fill`, its arrows and letters in `color`; `outlined` gives both a 0.45 px outline,
-    else its letters take their color's hairline."""
+    else its letters take the `HAIRLINE` width for their weight and color."""
     label, height, pad, icon, gap = "Retrigger", 24, 9, 14, 6
     advance, ascent = measure(font, label, 12)
     width = math.ceil(pad * 2 + icon + gap + advance)
